@@ -10,6 +10,7 @@
 # "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.  See the License for the
 # specific language governing permissions and limitations under the License.
 #
+# Portions copyright Rajdeep Bandyopadhaya. Licensed under Apache 2.0 license
 from jdmn.feel.lib.BaseFEELLibTest import BaseFEELLibTest
 from jdmn.feel.lib.Types import STRING
 from jdmn.runtime.Context import Context
@@ -634,6 +635,23 @@ class BaseStandardFEELLibTest(BaseFEELLibTest):
         self.assertTrue(self.getLib().matches(input_, "^Kaum.*gesehen,$", "m"))
         self.assertFalse(self.getLib().matches(input_, "^Kaum.*gesehen,$"))
         self.assertTrue(self.getLib().matches(input_, "kiki", "i"))
+
+    def testMatchesSpecialCharacters(self):
+        # Characters that are special in XML and XPath must be treated as plain text
+        self.assertTrue(self.getLib().matches("AT&T", "AT&T", ""))
+        self.assertTrue(self.getLib().matches("a<b>c", "a<b>c", ""))
+        self.assertTrue(self.getLib().matches("O'Brien", "O'Brien", ""))
+        self.assertTrue(self.getLib().matches("O'Brien", "^O'B", ""))
+        self.assertTrue(self.getLib().matches('say "hi"', 'say "hi"', ""))
+        self.assertFalse(self.getLib().matches("AT&T", "^T", ""))
+
+    def testReplaceSpecialCharacters(self):
+        self.assertEqual("Ax&x", self.getLib().replace("AT&T", "T", "x", ""))
+        self.assertEqual("a-b", self.getLib().replace("a<b", "<", "-", ""))
+        self.assertEqual("OBrien", self.getLib().replace("O'Brien", "'", "", ""))
+        self.assertEqual("it's", self.getLib().replace("it is", " is", "'s", ""))
+        self.assertEqual("[AT&T]", self.getLib().replace("AT&T", "^(.+)$", "[$1]", ""))
+        self.assertEqual("a&amp;b", self.getLib().replace("a&b", "&", "&amp;", ""))
 
     def testSplit(self):
         self.assertIsNone(self.getLib().split(None, None))

@@ -10,6 +10,7 @@
 # "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.  See the License for the
 # specific language governing permissions and limitations under the License.
 #
+# Portions copyright Rajdeep Bandyopadhaya. Licensed under Apache 2.0 license
 import re
 from zoneinfo import ZoneInfo
 
@@ -160,22 +161,26 @@ class DefaultStringLib:
         return result
 
     def evaluateReplace(self, input_: str, pattern: str, replacement: str, flags: str) -> str:
-        expression = f"replace(/root, '{pattern}', '{replacement}', '{flags}')"
-        return self.evaluateXPath(input_, expression)
+        expression = "replace(/root, $pattern, $replacement, $flags)"
+        variables = {"pattern": pattern, "replacement": replacement, "flags": flags}
+        return self.evaluateXPath(input_, expression, variables)
 
     def evaluateMatches(self, input_: str, pattern: str, flags: str) -> bool:
-        expression = f"/root[matches(., '{pattern}', '{flags}')]"
-        value = self.evaluateXPath(input_, expression)
+        expression = "/root[matches(., $pattern, $flags)]"
+        variables = {"pattern": pattern, "flags": flags}
+        value = self.evaluateXPath(input_, expression, variables)
         return len(value) != 0
 
     @staticmethod
-    def evaluateXPath(input_: str, expression: str):
-        # Read document
-        xmlStr = "<root>" + input_ + "</root>"
-        root = etree.fromstring(xmlStr)
+    def evaluateXPath(input_: str, expression: str, variables: Optional[dict] = None):
+        # The input is the text of the root element. It is not parsed as XML, so characters
+        # such as '&' and '<' are kept as they are.
+        root = etree.Element("root")
+        root.text = input_
 
-        # Evaluate xpath
-        res1 = elementpath.select(root, expression)
+        # Evaluate xpath. Values that come from the caller are passed as variables, not
+        # spliced into the expression, so quotes in them cannot break the expression.
+        res1 = elementpath.select(root, expression, variables=variables)
         return res1
 
     @staticmethod
